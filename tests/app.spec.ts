@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { jpegExif } from './exif-fixture.mjs';
 
 async function mockCamera(page: Page, variant: 'unsupported' | 'denied' | 'preview' | 'metadata' | 'ignored' = 'metadata') {
-  await page.addInitScript(({ mode, photoBytes }) => {
+  const simulateFrames = page.context().browser()?.browserType().name() === 'webkit';
+  await page.addInitScript(({ mode, photoBytes, simulateFrames }) => {
     if (mode === 'unsupported') {
       Object.defineProperty(navigator, 'mediaDevices', { configurable:true, value:undefined });
       return;
@@ -42,13 +43,13 @@ async function mockCamera(page: Page, variant: 'unsupported' | 'denied' | 'previ
         draw();
         let stream: { getVideoTracks(): object[]; getTracks(): object[] };
         let track: { readyState: string };
-        if (canvas.captureStream) {
+        if (canvas.captureStream && !simulateFrames) {
           const captured = canvas.captureStream(20);
           stream = captured;
           track = captured.getVideoTracks()[0];
         } else {
-          // Playwright WebKit on Windows has no MediaStream implementation.
-          // Feed the same synthetic frames to the normal Canvas analysis path.
+          // Keep synthetic frames independent of platform-specific WebKit media playback.
+          // The application still analyzes the fixture pixels through its normal Canvas path.
           const video = document.querySelector('video')!;
           const simulated = Object.assign(new EventTarget(), { readyState: 'live', muted: false,
             stop() { this.readyState = 'ended'; } });
@@ -100,7 +101,7 @@ async function mockCamera(page: Page, variant: 'unsupported' | 'denied' | 'previ
       async getPhotoSettings() { return { imageWidth:640,imageHeight:360 }; }
     }
     Object.defineProperty(window,'ImageCapture',{ configurable:true,value:FixtureCapture });
-  }, { mode:variant, photoBytes:[...jpegExif()] });
+  }, { mode:variant, photoBytes:[...jpegExif()], simulateFrames });
 }
 const start = (page: Page) => page.locator('#camera-start').click();
 const diagnostics = async (page: Page) => {
