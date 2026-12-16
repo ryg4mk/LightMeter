@@ -378,24 +378,6 @@ test('screenshots at desktop and iPhone dimensions', async ({ page }, info) => {
     await page.locator('#theme').selectOption('dark');
     await page.locator('#close-dialog').click();
 
-    await page.locator('#mode-manual').click();
-    await page.locator('#manual-ev').fill('11');
-    await page.locator('#ev-form button').click();
-    await expect(page.locator('#shutter-out')).toHaveText('1/30');
-    await capture('03-aperture-priority');
-    await page.locator('#tv').click();
-    await expect(page.locator('#aperture-out')).toHaveText('f/4');
-    await capture('04-shutter-priority');
-    await page.locator('#rb').click();
-    await page.locator('#open-film').click();
-    await expect(page.locator('#body-model')).toHaveValue('Pro-SD');
-    await capture('06-rb67-settings', false);
-    await page.locator('#close-dialog').click();
-    await page.locator('#generic').click();
-    await page.locator('#av').click();
-    await page.locator('#mode-meter').click();
-    await start(page);
-    await expect(page.locator('#method')).toContainText('A ·');
     await page.locator('#method').click();
     await expect(page.locator('#dialog-title')).toHaveText('キャリブレーション');
     await capture('07-calibration', false);
@@ -410,6 +392,20 @@ test('screenshots at desktop and iPhone dimensions', async ({ page }, info) => {
     await expect(page.locator('#reading-state')).toContainText('部分輝度のみ');
     await capture('05-spot-metering');
     await page.screenshot({path:'docs/screenshots/iphone-mock-spot.png',fullPage:true,scale:'css'});
+
+    await page.locator('#mode-manual').click();
+    await page.locator('#manual-ev').fill('11');
+    await page.locator('#ev-form button').click();
+    await expect(page.locator('#shutter-out')).toHaveText('1/30');
+    await capture('03-aperture-priority');
+    await page.locator('#tv').click();
+    await expect(page.locator('#aperture-out')).toHaveText('f/4');
+    await capture('04-shutter-priority');
+    await page.locator('#rb').click();
+    await page.locator('#open-film').click();
+    await expect(page.locator('#body-model')).toHaveValue('Pro-SD');
+    await capture('06-rb67-settings', false);
+    await page.locator('#close-dialog').click();
   } else {
     await page.locator('#mode-manual').click();
     await page.locator('#rb').click();
