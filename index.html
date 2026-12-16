@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111211">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="LightMeter Beta by Roo’s Workshop — film exposure meter and calculator">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./app.webmanifest">
+  <title>LightMeter v0.6.0 Beta | Roo’s Workshop</title>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./" aria-label="LightMeter"><img src="./icon-192.png" alt="" width="37" height="37"><span>Light<span class="brand-accent">Meter</span></span></a>
+      <nav id="nav" class="main-nav" aria-label="LightMeter">
+        <button id="mode-meter" type="button" aria-pressed="true" data-t="navMeter">測光</button>
+        <button id="mode-manual" type="button" aria-pressed="false" data-t="navManual">露出計算</button>
+      </nav>
+      <div class="head-actions">
+        <button class="icon-button" id="open-diagnostics" data-title="diagnostics" aria-label="技術診断"><i class="icon i-wave"></i></button>
+        <button class="icon-button" id="open-settings" data-title="settings" aria-label="設定"><i class="icon i-settings"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div class="intro-title">
+        <div class="intro-heading"><h1 data-t="title">露出計</h1><span class="beta-mark">Beta</span></div>
+        <button type="button" class="subtle validation-link" id="open-validation" data-t="validationGuide">初回検証ガイド</button>
+      </div>
+      <div class="seg profile" role="group" data-title="cameraProfile">
+        <button type="button" id="generic" aria-pressed="true" data-t="generic">汎用</button>
+        <button type="button" id="rb" aria-pressed="false">RB67</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="panel camera-panel" id="camera-panel" aria-labelledby="camera-title">
+        <div class="panel-head">
+          <div class="panel-name"><i class="icon i-camera"></i><h2 id="camera-title" data-t="viewfinder">ファインダー</h2></div>
+          <div class="seg" role="group" data-title="region">
+            <button type="button" id="average" aria-pressed="true" data-t="average">平均</button>
+            <button type="button" id="spot" aria-pressed="false" data-t="spot">スポット</button>
+          </div>
+        </div>
+        <div id="viewfinder" class="viewfinder">
+          <video id="video" playsinline muted autoplay disablepictureinpicture aria-label="Camera preview"></video>
+          <button id="target-area" class="target-area" type="button" data-title="chooseSpot" aria-label="スポット位置を選択" hidden><span id="marker" class="marker"></span></button>
+          <div id="idle-art" class="idle-art" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="crosshair"></div></div>
+          <div class="camera-overlay" id="camera-overlay">
+            <div class="camera-glyph"><i class="icon i-camera"></i></div>
+            <p id="camera-message" data-t="cameraIdle">カメラは停止中です</p>
+            <button type="button" class="primary" id="camera-start" data-t="cameraStart">カメラを起動</button>
+          </div>
+          <span class="view-status" id="view-status"><b></b><span id="view-status-text">待機中</span></span>
+          <button type="button" class="view-stop" id="camera-stop" hidden data-title="cameraStop" aria-label="カメラを停止">■</button>
+        </div>
+        <div class="histogram">
+          <div class="hist-header"><span data-t="histogram">輝度ヒストグラム</span><span id="luma-hint">—</span></div>
+          <canvas id="histogram" width="600" height="53" role="img" data-title="histogram"></canvas>
+          <div class="hist-labels"><span>0</span><span>128</span><span>255</span></div>
+        </div>
+        <div class="camera-tools">
+          <button type="button" class="subtle" id="native-photo" disabled><i class="icon i-camera"></i><span data-t="takePhoto">静止画で測光</span></button>
+          <button type="button" class="subtle" id="open-file"><i class="icon i-file"></i><span data-t="importPhoto">写真を読み込む</span></button>
+          <input type="file" id="photo-input" accept="image/*,.heic,.heif,.tif,.tiff" hidden>
+        </div>
+      </section>
+
+      <section class="panel manual-panel" id="manual-panel" aria-labelledby="manual-title" hidden>
+        <div class="panel-head"><div class="panel-name"><i class="icon i-wave"></i><h2 id="manual-title" data-t="navManual">露出計算</h2></div></div>
+        <div class="manual-body">
+          <p data-t="manualHelp">比較用露出計の EV100 または既知の露出設定を入力します。</p>
+          <form class="form-stack" id="ev-form">
+            <label for="manual-ev">EV100</label>
+            <div class="inline"><input id="manual-ev" type="number" min="-30" max="35" step="any" inputmode="decimal" placeholder="12.0" required><button class="primary" data-t="apply">適用</button></div>
+          </form>
+          <form class="form-stack manual-reference" id="reference-form">
+            <h3 data-t="fromExposure">露出設定から EV100 を算出</h3>
+            <div class="form-grid triple">
+              <label>ISO<input id="ref-iso" type="number" min="1" max="1000000" step="1" value="100" required></label>
+              <label data-label="aperture">F値<input id="ref-aperture" type="number" min="0.7" max="128" step="any" value="8" required></label>
+              <label data-label="seconds">秒 / 分数<input id="ref-time" type="text" value="1/125" required></label>
+            </div>
+            <div class="inline"><button class="secondary" data-t="convert">EV100 に換算</button><button class="subtle" type="button" id="manual-clear" data-t="clear">クリア</button></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel readings" aria-labelledby="exposure-title">
+        <div class="panel-head">
+          <div class="panel-name"><i class="icon i-meter"></i><h2 id="exposure-title" data-t="exposure">露出</h2></div>
+          <button class="status-chip" id="method" type="button" data-title="openMethod">D · 手動計算</button>
+        </div>
+        <div class="ev-zone"><span class="eyebrow">EV100</span><div class="ev-number" id="ev-value">—</div><div class="meter-scale" aria-hidden="true"></div><p id="reading-state" class="reading-state" role="status"></p><p id="reading-detail" class="reading-detail" hidden></p><button id="return-live" type="button" class="subtle" data-t="returnLive" hidden>ライブ測光に戻る</button></div>
+        <div class="reading-body">
+          <form id="shooting" class="exposure-grid">
+            <label><span>ISO</span><input id="iso" data-title="filmIso" type="number" min="25" max="6400" step="1" value="100" inputmode="numeric"></label>
+            <label id="aperture-cell"><span data-t="aperture">F値</span><input id="aperture" data-title="aperture" type="number" min="0.7" max="128" step="any" value="8" inputmode="decimal"><output id="aperture-out" hidden>—</output></label>
+            <label id="shutter-cell"><span data-t="shutter">シャッター</span><input id="seconds" data-title="seconds" type="text" value="1/125" hidden><output id="shutter-out">—</output></label>
+          </form>
+          <div class="priority">
+            <div class="seg" role="group" data-title="priority">
+              <button id="av" type="button" aria-pressed="true">Av <span data-t="av">絞り優先</span></button>
+              <button id="tv" type="button" aria-pressed="false">Tv <span data-t="tv">シャッター優先</span></button>
+            </div>
+          </div>
+          <div class="compensation">
+            <span data-t="compensation">露出補正</span>
+            <div class="stepper"><button id="comp-minus" data-title="compMinus" type="button">−</button><output id="comp-value">0.0 EV</output><button id="comp-plus" data-title="compPlus" type="button">+</button></div>
+          </div>
+          <p id="rounding-feedback" class="reading-detail" hidden></p>
+          <button type="button" id="hold" class="secondary hold" aria-pressed="false" disabled><i class="icon i-lock"></i><span id="hold-label" data-t="hold">測光値を固定</span></button>
+        </div>
+      </section>
+
+      <section class="panel film-panel" id="film-panel" aria-labelledby="film-title">
+        <div class="panel-head">
+          <div class="panel-name"><i class="icon i-film"></i><h2 id="film-title" data-t="filmTools">フィルム撮影</h2></div>
+          <button class="subtle" id="open-film" type="button" data-t="configure">撮影設定</button>
+        </div>
+        <div class="film-grid">
+          <div><span data-t="lens">レンズ</span><strong id="film-lens">—</strong></div>
+          <div><span data-t="film">フィルム</span><strong id="film-stock">—</strong></div>
+          <div><span data-t="nd">ND補正</span><strong id="film-nd">0 EV</strong></div>
+          <div><span data-t="bellows">蛇腹補正</span><strong id="film-bellows">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel timer-panel" aria-labelledby="timer-title">
+        <div class="panel-head">
+          <div class="panel-name"><i class="icon i-timer"></i><h2 id="timer-title" data-t="timer">長時間タイマー</h2></div>
+          <span class="time-mode" id="time-mode" hidden>T MODE</span>
+        </div>
+        <div class="timer-body">
+          <div><output id="timer-value">—</output><p id="timer-note" data-t="timerReady">計算結果から時間を設定できます</p></div>
+          <button id="timer-use" data-t="timerUse" class="secondary" type="button" disabled>開く</button>
+        </div>
+      </section>
+    </div>
+    <footer class="footer"><span>Roo’s Workshop · <span id="version">v0.6.0 Beta</span></span><button class="subtle" id="install-help" data-t="install" type="button">ホーム画面に追加</button><button class="subtle" id="update-app" data-t="update" type="button" hidden>更新して再読み込み</button></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" type="button" class="icon-button" data-title="close">×</button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
+

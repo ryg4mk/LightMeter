@@ -1,0 +1,17 @@
+node_modules/
+.npm-cache/
+.playwright-browsers/
+test-results/
+playwright-report/
+.tls/
+dist/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileconfig
+lightmeter-diagnostics*.json
+*.local

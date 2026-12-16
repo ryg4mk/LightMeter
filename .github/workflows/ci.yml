@@ -1,0 +1,41 @@
+name: Test and build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: .playwright-browsers
+      - run: npm run test:e2e
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: .playwright-browsers
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lightmeter-test-results
+          path: |
+            test-results/
+            docs/screenshots/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lightmeter-dist
+          path: dist/
+          include-hidden-files: true
+
